@@ -1,0 +1,3 @@
+# Local dev tooling (skills CLI) - not site content
+.agents/
+skills-lock.json

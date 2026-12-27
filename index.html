@@ -2,941 +2,489 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>sys工具箱 - 本地大模型 & 精准数学计算</title>
+  <title>sys工具箱 · 本地大模型与精确计算工具箱</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="sys工具箱：面向 Android 与 HarmonyOS 的纯本地大模型与专业数学计算工具，支持 llama.cpp 与 MNN 本地推理，模型设备内加载，数据隐私零出端。" />
-  <link rel="icon" type="image/png" href="icon.png">
-  <link rel="apple-touch-icon" href="icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <meta name="description" content="sys工具箱：Android 与 HarmonyOS 双平台的本地工具箱——SymPy 符号级精确计算、llama.cpp / MNN 本地大模型对话、27 个智能体内置工具与真实 PPT / 网页生成。模型在设备内加载，断网可用，数据不出端。" />
+  <meta name="theme-color" content="#F4F6F1" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --primary: #6366f1;
-      --primary-light: #818cf8;
-      --primary-dark: #4f46e5;
-      --accent: #22d3ee;
-      --accent2: #a78bfa;
-      --bg: #030712;
-      --bg-card: rgba(15, 23, 42, 0.6);
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --border: rgba(148, 163, 184, 0.1);
-      --border-hover: rgba(148, 163, 184, 0.25);
-      --glow: rgba(99, 102, 241, 0.15);
-
-      /* 流体间距系统 */
-      --space-xs: clamp(8px, 1.5vw, 12px);
-      --space-sm: clamp(12px, 2vw, 20px);
-      --space-md: clamp(20px, 3.5vw, 36px);
-      --space-lg: clamp(36px, 6vw, 64px);
-      --space-xl: clamp(48px, 8vw, 96px);
-      --space-2xl: clamp(64px, 10vw, 120px);
-
-      /* 安全边距 */
-      --edge: clamp(20px, 4vw, 48px);
+      --paper: #F4F6F1;
+      --paper-2: #EDF0EA;
+      --sheet: #FBFCFA;
+      --ink: #1C2A38;
+      --ink-soft: #5B6B7C;
+      --seal: #A63A2B;
+      --hair: rgba(28, 42, 56, 0.16);
+      --hair-soft: rgba(28, 42, 56, 0.09);
+      --grid-line: rgba(28, 42, 56, 0.055);
+      --serif: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+      --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+      --edge: clamp(20px, 4.5vw, 56px);
+      --sec-pad: clamp(44px, 7vw, 88px);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.7;
-      overflow-x: hidden;
+      font-family: var(--sans);
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px);
+      background-size: 32px 32px, 32px 32px;
+      color: var(--ink);
+      line-height: 1.8;
       padding-bottom: env(safe-area-inset-bottom);
     }
+
+    ::selection { background: var(--ink); color: var(--paper); }
+
     a { color: inherit; text-decoration: none; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-    /* ===== 粒子画布 ===== */
-    #particles {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      z-index: 0; pointer-events: none;
-    }
-
-    /* ===== 全局光斑 ===== */
-    .glow-orb {
-      position: absolute; border-radius: 50%; filter: blur(120px);
-      pointer-events: none; z-index: 0;
-    }
-    .glow-orb-1 { width: clamp(300px, 40vw, 600px); height: clamp(300px, 40vw, 600px); background: rgba(99,102,241,0.07); top: -15%; left: -10%; }
-    .glow-orb-2 { width: clamp(250px, 35vw, 500px); height: clamp(250px, 35vw, 500px); background: rgba(34,211,238,0.05); top: 30%; right: -8%; }
-    .glow-orb-3 { width: clamp(200px, 30vw, 400px); height: clamp(200px, 30vw, 400px); background: rgba(167,139,250,0.06); bottom: 10%; left: 5%; }
-
-    /* ===== Container ===== */
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding-left: var(--edge);
-      padding-right: var(--edge);
-      position: relative; z-index: 1;
-    }
+    .container { max-width: 1120px; margin: 0 auto; padding-left: var(--edge); padding-right: var(--edge); position: relative; }
 
     /* ===== Header ===== */
-    header {
-      position: sticky; top: 0; z-index: 100;
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(20px) saturate(180%);
-      background: rgba(3, 7, 18, 0.78);
-    }
-    nav {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: clamp(10px, 2vw, 16px) 0;
-    }
-    .brand { display: flex; align-items: center; gap: clamp(8px, 1.5vw, 14px); font-weight: 700; font-size: clamp(15px, 2vw, 18px); }
-    .brand-mark {
-      width: clamp(30px, 5vw, 38px); height: clamp(30px, 5vw, 38px); border-radius: clamp(8px, 1.2vw, 11px);
-      background: linear-gradient(135deg, var(--primary), var(--accent2), var(--accent));
-      background-size: 200% 200%;
-      animation: gradientShift 4s ease infinite;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 0 24px rgba(99,102,241,0.4);
-      flex-shrink: 0; overflow: hidden;
-    }
-    .brand-mark img { width: 100%; height: 100%; object-fit: cover; }
-    @keyframes gradientShift {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-    }
-    .nav-links { display: flex; gap: clamp(4px, 1vw, 10px); font-size: clamp(12px, 1.5vw, 14px); color: var(--text-muted); align-items: center; }
-    .nav-links a {
-      padding: 6px clamp(8px, 1.2vw, 16px); border-radius: 8px;
-      transition: all 0.25s ease; white-space: nowrap;
-    }
-    .nav-links a:hover { color: white; background: rgba(255,255,255,0.06); }
-    .nav-cta {
-      border-radius: 10px !important; padding: 7px clamp(12px, 2vw, 20px) !important;
-      background: linear-gradient(135deg, var(--primary-dark), var(--accent2)) !important;
-      color: white !important; font-weight: 600 !important;
-      box-shadow: 0 0 20px rgba(99,102,241,0.3);
-      transition: all 0.3s ease !important;
-    }
-    .nav-cta:hover { box-shadow: 0 0 30px rgba(99,102,241,0.5) !important; transform: translateY(-1px); }
-    .menu-toggle {
-      display: none; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-      color: white; font-size: 18px; width: 40px; height: 40px;
-      border-radius: 10px; cursor: pointer; transition: all 0.2s;
-      flex-shrink: 0;
-    }
-    .menu-toggle:hover { background: rgba(255,255,255,0.1); }
-
-    /* ===== Mobile app icon (only on small screens) ===== */
-    .mobile-app-icon { display: none; }
+    header { position: sticky; top: 0; z-index: 50; background: var(--paper); border-bottom: 1px solid var(--hair); }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 600; font-size: 17px; letter-spacing: 0.02em; }
+    .brand img { width: 28px; height: 28px; border-radius: 4px; border: 1px solid var(--hair); display: block; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 14px; color: var(--ink-soft); }
+    .nav-links a:not(.btn) { padding: 4px 2px; }
+    .nav-links a:not(.btn):hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+    .menu-toggle { display: none; width: 38px; height: 38px; border: 1px solid var(--hair); border-radius: 2px; background: transparent; color: var(--ink); font-size: 16px; cursor: pointer; line-height: 1; }
     @media (max-width: 640px) {
-      .mobile-app-icon {
-        display: flex; justify-content: center; align-items: center;
-        padding: clamp(6px, 1.5vw, 10px) 0; background: rgba(3,7,18,0.02);
-      }
-      .mobile-app-icon .app-icon {
-        width: clamp(72px, 18vw, 140px);
-        height: clamp(72px, 18vw, 140px);
-        border-radius: 18px; overflow: hidden;
-        box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 18px rgba(99,102,241,0.08);
-        border: 1px solid rgba(255,255,255,0.04);
-        background: linear-gradient(135deg, rgba(99,102,241,0.06), rgba(167,139,250,0.04));
-      }
-      .mobile-app-icon .app-icon img { width:100%; height:100%; object-fit:cover; display:block; }
+      .menu-toggle { display: block; }
+      .nav-links { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--paper); border-bottom: 1px solid var(--hair); flex-direction: column; align-items: flex-start; padding: 14px var(--edge); gap: 12px; z-index: 40; }
+      .nav-links.active { display: flex; }
     }
+
+    /* ===== Buttons ===== */
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 2px; font-size: 15px; font-weight: 500; line-height: 1.4; white-space: nowrap; }
+    .btn-solid { background: var(--ink); color: var(--paper); }
+    .btn-solid:hover { background: #162029; }
+    .btn-ghost { border: 1px solid var(--hair); background: transparent; color: var(--ink); }
+    .btn-ghost:hover { border-color: var(--ink-soft); background: var(--paper-2); }
+    .btn-sm { padding: 7px 14px; font-size: 13px; }
 
     /* ===== Hero ===== */
-    .hero {
-      padding: var(--space-xl) 0 var(--space-lg);
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: var(--space-lg);
-      align-items: center;
-      min-height: max(60vh, 400px);
+    .hero { padding: var(--sec-pad) 0 calc(var(--sec-pad) * 0.72); display: grid; grid-template-columns: 1.12fr 0.88fr; gap: clamp(28px, 4.5vw, 64px); align-items: center; }
+    .hero-lead { font-size: 14px; font-weight: 500; color: var(--ink-soft); display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .hero-lead::before { content: ''; width: 26px; height: 1px; background: var(--ink-soft); }
+    .hero-title { font-family: var(--serif); font-weight: 900; font-size: clamp(36px, 5.6vw, 60px); line-height: 1.22; letter-spacing: 0.01em; margin-bottom: 20px; }
+    .hero-intro { font-size: 16px; color: var(--ink-soft); max-width: 56ch; line-height: 1.9; margin-bottom: 28px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr 0.95fr; gap: 26px; }
     }
-    .hero-kicker {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: clamp(11px, 1.4vw, 13px); letter-spacing: 0.15em; text-transform: uppercase;
-      color: var(--accent); margin-bottom: var(--space-sm);
-      padding: 5px clamp(10px, 2vw, 16px); border-radius: 999px;
-      background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.15);
+    @media (max-width: 640px) {
+      .hero { grid-template-columns: 1fr; gap: 32px; }
+      .hero > figure { max-width: 460px; margin-inline: auto; }
     }
-    .hero-kicker::before {
-      content: ''; width: 6px; height: 6px; border-radius: 50%;
-      background: var(--accent); animation: pulse 2s ease infinite; flex-shrink: 0;
-    }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-    .hero-title {
-      font-size: clamp(36px, 6vw, 72px); font-weight: 900;
-      line-height: 1.05; margin-bottom: var(--space-sm);
-      background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 40%, var(--accent2) 80%, var(--accent) 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .hero-subtitle {
-      font-size: clamp(14px, 2vw, 18px); color: var(--text-muted); max-width: 520px;
-      margin-bottom: var(--space-md); line-height: 1.8;
-    }
-    .hero-tags { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-md); }
-    .hero-tag {
-      font-size: clamp(10px, 1.3vw, 12px); padding: 4px clamp(8px, 1.5vw, 12px); border-radius: 8px;
-      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
-      color: var(--text-muted); transition: all 0.3s; white-space: nowrap;
-    }
-    .hero-tag:hover { border-color: var(--primary); color: var(--primary-light); background: rgba(99,102,241,0.06); }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
-    .btn-primary {
-      border-radius: 12px; padding: clamp(10px, 2vw, 14px) clamp(20px, 3vw, 28px);
-      background: linear-gradient(135deg, var(--primary), var(--accent2));
-      color: white; font-weight: 600; font-size: clamp(13px, 1.6vw, 15px);
-      box-shadow: 0 8px 32px rgba(99,102,241,0.35);
-      transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 8px;
-      white-space: nowrap;
-    }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(99,102,241,0.5); }
-    .btn-ghost {
-      border-radius: 12px; padding: clamp(10px, 2vw, 14px) clamp(20px, 3vw, 28px);
-      border: 1px solid var(--border-hover); background: rgba(255,255,255,0.03);
-      color: var(--text); font-size: clamp(13px, 1.6vw, 15px); font-weight: 500;
-      transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 8px;
-      white-space: nowrap;
-    }
-    .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.3); transform: translateY(-2px); }
 
-    /* ===== 手机模型 ===== */
-    .hero-visual { display: flex; justify-content: center; perspective: 1200px; }
-    .phone-mock {
-      width: clamp(220px, 22vw, 290px);
-      background: linear-gradient(145deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95));
-      border-radius: clamp(20px, 3vw, 32px); padding: clamp(8px, 1.2vw, 14px);
-      border: 1px solid rgba(148,163,184,0.15);
-      box-shadow:
-        0 40px 80px -20px rgba(0,0,0,0.8),
-        0 0 60px rgba(99,102,241,0.1),
-        inset 0 1px 0 rgba(255,255,255,0.08);
-      transform: rotateY(-8deg) rotateX(4deg);
-      transition: transform 0.5s ease;
-    }
-    .phone-mock:hover { transform: rotateY(-2deg) rotateX(1deg) scale(1.02); }
-    .phone-notch {
-      width: clamp(60px, 8vw, 100px); height: clamp(18px, 2.5vw, 28px);
-      margin: 0 auto clamp(6px, 1vw, 12px);
-      border-radius: 0 0 clamp(8px, 1.5vw, 16px) clamp(8px, 1.5vw, 16px);
-      background: #0f172a; box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
-    }
-    .phone-screen {
-      background: linear-gradient(180deg, #0c1222, #0f172a);
-      border-radius: clamp(14px, 2vw, 22px); padding: clamp(10px, 1.5vw, 16px);
-      min-height: clamp(260px, 28vw, 380px);
-      display: flex; flex-direction: column; gap: clamp(6px, 1vw, 10px);
-    }
-    .phone-status { display: flex; justify-content: space-between; font-size: 10px; color: #64748b; }
-    .phone-app-header { display: flex; justify-content: space-between; align-items: center; }
-    .phone-title { font-size: clamp(12px, 1.5vw, 15px); font-weight: 700; }
-    .phone-ai-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; animation: pulse 2s infinite; flex-shrink: 0; }
-    .phone-input {
-      border-radius: clamp(8px, 1.2vw, 12px); background: rgba(15,23,42,0.8);
-      border: 1px solid rgba(99,102,241,0.2); padding: clamp(6px, 1vw, 10px) clamp(8px, 1.2vw, 12px);
-      font-size: clamp(13px, 1.8vw, 18px); color: #e2e8f0; font-family: 'Inter', monospace; font-weight: 600;
-    }
-    .phone-result {
-      border-radius: clamp(8px, 1.2vw, 12px); background: rgba(99,102,241,0.06);
-      padding: clamp(6px, 1vw, 10px) clamp(8px, 1.2vw, 12px);
-      font-size: clamp(11px, 1.4vw, 14px); color: #c7d2fe;
-      border: 1px solid rgba(99,102,241,0.1);
-    }
-    .phone-equation {
-      border-radius: clamp(8px, 1.2vw, 12px); background: rgba(34,211,238,0.06);
-      padding: clamp(5px, 0.8vw, 8px) clamp(8px, 1.2vw, 12px);
-      font-size: clamp(10px, 1.3vw, 13px); color: #a5f3fc;
-      border: 1px solid rgba(34,211,238,0.1);
-    }
-    .phone-chip-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; }
-    .phone-chip {
-      font-size: clamp(8px, 1vw, 10px); padding: 2px 6px; border-radius: 5px;
-      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #94a3b8;
-    }
-    .phone-ai-bubble {
-      border-radius: clamp(10px, 1.5vw, 14px); border-bottom-left-radius: 4px;
-      background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(167,139,250,0.08));
-      padding: clamp(7px, 1vw, 10px) clamp(8px, 1.2vw, 12px);
-      font-size: clamp(9px, 1.2vw, 12px); color: #c7d2fe;
-      border: 1px solid rgba(99,102,241,0.12); position: relative;
-    }
-    .phone-ai-bubble::before { content: '🦙'; position: absolute; top: -7px; left: 8px; font-size: clamp(10px, 1.2vw, 14px); }
+    /* ===== Figure 1: exact-solve panel ===== */
+    .fig-panel { background: var(--sheet); border: 1px solid var(--hair); border-radius: 2px; padding: clamp(18px, 2.6vw, 30px); position: relative; }
+    .fig-panel::before, .fig-panel::after { content: ''; position: absolute; width: 10px; height: 10px; opacity: 0.5; }
+    .fig-panel::before { top: 6px; left: 6px; border-top: 1px solid var(--ink-soft); border-left: 1px solid var(--ink-soft); }
+    .fig-panel::after { bottom: 6px; right: 6px; border-bottom: 1px solid var(--ink-soft); border-right: 1px solid var(--ink-soft); }
+    .fig-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding: 9px 0; font-family: var(--mono); font-size: clamp(15px, 1.9vw, 19px); }
+    .fig-row + .fig-row { border-top: 1px solid var(--hair-soft); }
+    .fig-label { font-size: 12px; font-weight: 500; color: var(--ink-soft); font-family: var(--sans); white-space: nowrap; }
+    .fig-expr { color: var(--ink); font-weight: 500; }
+    .fig-answer { font-weight: 500; }
+    .approx { color: var(--ink-soft); font-size: 0.85em; font-weight: 400; }
+    .fig-foot { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair-soft); font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+    .fig-caption { margin-top: 12px; font-size: 12px; color: var(--ink-soft); font-family: var(--mono); }
+    .rad { border-top: 1.6px solid currentColor; padding: 0.08em 0.16em 0 0.05em; margin-left: 0.06em; display: inline-block; }
+    sup, sub { font-size: 0.72em; }
 
-    /* ===== Stats ===== */
-    .stats {
-      padding: var(--space-lg) 0;
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      background: rgba(15,23,42,0.3);
+    /* Red-pen marking: one orchestrated moment on load */
+    .mark { position: relative; color: var(--seal); }
+    .mark::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: -3px; height: 2px; background: var(--seal); transform: scaleX(0); transform-origin: left center; }
+    .mark.lit::after { transform: scaleX(1); transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .mark.lit.d2::after { transition-delay: 0.22s; }
+    @media (prefers-reduced-motion: reduce) { .mark::after { transition: none !important; } }
+
+    /* ===== Spec strip ===== */
+    .strip { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); background: var(--paper); }
+    .strip-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .strip-cell { padding: 16px 0 16px 18px; border-left: 1px solid var(--hair-soft); }
+    .strip-cell:first-child { padding-left: 0; border-left: none; }
+    .strip-label { font-size: 12px; color: var(--ink-soft); margin-bottom: 4px; }
+    .strip-value { font-family: var(--mono); font-size: 15px; font-weight: 500; color: var(--ink); }
+    @media (max-width: 900px) {
+      .strip-grid { grid-template-columns: repeat(2, 1fr); }
+      .strip-cell { padding: 10px 0 10px 18px; }
+      .strip-cell:first-child, .strip-cell:nth-child(3) { padding-left: 0; border-left: none; }
     }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: var(--space-md);
-      text-align: center;
+    @media (max-width: 560px) {
+      .strip-grid { grid-template-columns: 1fr; }
+      .strip-cell { padding: 8px 0; border-left: none; }
     }
-    .stat-number {
-      font-size: clamp(24px, 4vw, 42px); font-weight: 800;
-      background: linear-gradient(135deg, var(--primary-light), var(--accent));
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-      line-height: 1.2;
-    }
-    .stat-label { font-size: clamp(11px, 1.4vw, 13px); color: var(--text-muted); margin-top: 4px; }
 
     /* ===== Sections ===== */
-    section { padding: var(--space-xl) 0; position: relative; }
-    section.dark { background: linear-gradient(180deg, rgba(15,23,42,0.2), transparent); }
-    .section-kicker {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: clamp(10px, 1.3vw, 12px); letter-spacing: 0.2em; text-transform: uppercase;
-      color: var(--accent); margin-bottom: var(--space-sm);
-      padding: 4px clamp(8px, 1.5vw, 14px); border-radius: 999px;
-      background: rgba(34,211,238,0.06); border: 1px solid rgba(34,211,238,0.1);
-    }
-    .section-title {
-      font-size: clamp(24px, 4vw, 40px); font-weight: 800;
-      margin-bottom: var(--space-sm); line-height: 1.2;
-    }
-    .section-desc {
-      font-size: clamp(14px, 1.8vw, 16px); color: var(--text-muted);
-      max-width: 600px; margin-bottom: var(--space-lg); line-height: 1.8;
-    }
+    .section { padding: var(--sec-pad) 0; }
+    .sec-label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--ink-soft); margin-bottom: 14px; }
+    .sec-label::before { content: ''; width: 26px; height: 1px; background: var(--ink-soft); }
+    .sec-title { font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.35; margin-bottom: 12px; }
+    .sec-desc { font-size: 15px; color: var(--ink-soft); max-width: 60ch; line-height: 1.9; margin-bottom: clamp(28px, 4vw, 44px); }
 
-    /* ===== Feature Cards ===== */
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-      gap: var(--space-md);
-    }
-    .feature-card {
-      background: var(--bg-card);
-      border-radius: clamp(14px, 2vw, 20px); padding: clamp(18px, 3vw, 28px);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative; overflow: hidden;
-    }
-    .feature-card::before {
-      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(99,102,241,0.3), transparent);
-      opacity: 0; transition: opacity 0.4s;
-    }
-    .feature-card:hover {
-      border-color: var(--border-hover);
-      transform: translateY(-4px);
-      box-shadow: 0 20px 60px -12px rgba(0,0,0,0.5), 0 0 40px var(--glow);
-    }
-    .feature-card:hover::before { opacity: 1; }
-    .feature-icon {
-      width: clamp(36px, 5vw, 44px); height: clamp(36px, 5vw, 44px);
-      border-radius: clamp(10px, 1.5vw, 12px);
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: var(--space-sm); font-size: clamp(18px, 2.5vw, 22px);
-      background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(167,139,250,0.08));
-      border: 1px solid rgba(99,102,241,0.1);
-    }
-    .feature-title { font-size: clamp(14px, 1.8vw, 17px); font-weight: 700; margin-bottom: 6px; }
-    .feature-desc { font-size: clamp(12px, 1.5vw, 14px); color: var(--text-muted); line-height: 1.7; }
+    /* ===== Capability spec rows ===== */
+    .spec-list { border-top: 1px solid var(--hair); }
+    .spec-row { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: clamp(16px, 2.5vw, 32px); padding: 16px 0; border-bottom: 1px solid var(--hair-soft); align-items: start; }
+    .spec-name { font-family: var(--serif); font-weight: 700; font-size: 17px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+    .tag { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--ink); border: 1px solid var(--hair); border-radius: 2px; padding: 2px 8px; background: var(--sheet); white-space: nowrap; }
+    .spec-desc { font-size: 14.5px; color: var(--ink-soft); line-height: 1.85; max-width: 72ch; }
+    @media (max-width: 900px) { .spec-row { grid-template-columns: 1fr; gap: 8px; } }
 
-    /* ===== Platform ===== */
-    .platform-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-      gap: var(--space-md);
+    /* ===== Platforms ===== */
+    .plat-grid { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--hair); }
+    .plat-col { padding: clamp(24px, 3.5vw, 40px) clamp(18px, 3vw, 36px); }
+    .plat-col + .plat-col { border-left: 1px solid var(--hair-soft); }
+    .plat-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+    .plat-title { font-family: var(--serif); font-weight: 700; font-size: 24px; }
+    .plat-desc { font-size: 14.5px; color: var(--ink-soft); line-height: 1.85; margin-bottom: 12px; }
+    .plat-claim { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 14px; }
+    .plat-list { list-style: none; margin-bottom: 20px; }
+    .plat-list li { font-size: 14px; color: var(--ink-soft); line-height: 1.8; padding-left: 18px; position: relative; }
+    .plat-list li::before { content: '▪'; position: absolute; left: 0; top: 0.45em; color: var(--ink-soft); font-size: 10px; }
+    .plat-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .plat-meta { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+    @media (max-width: 900px) {
+      .plat-grid { grid-template-columns: 1fr; }
+      .plat-col + .plat-col { border-left: none; border-top: 1px solid var(--hair-soft); }
     }
-    .platform-card {
-      background: var(--bg-card);
-      border-radius: clamp(16px, 2.5vw, 24px); padding: clamp(20px, 3vw, 28px);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-      transition: all 0.4s ease;
-      position: relative; overflow: hidden;
-    }
-    .platform-card::after {
-      content: ''; position: absolute; top: -50%; right: -50%;
-      width: 200px; height: 200px; border-radius: 50%;
-      background: radial-gradient(circle, var(--glow), transparent 70%);
-      pointer-events: none; transition: all 0.5s;
-    }
-    .platform-card:hover { border-color: var(--border-hover); transform: translateY(-4px); }
-    .platform-card:hover::after { opacity: 1.5; }
-    .platform-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm); position: relative; z-index: 1; flex-wrap: wrap; gap: var(--space-xs); }
-    .platform-title { font-size: clamp(16px, 2.2vw, 20px); font-weight: 700; }
-    .platform-badge {
-      font-size: clamp(10px, 1.2vw, 11px); padding: 3px clamp(8px, 1.2vw, 12px); border-radius: 8px; font-weight: 600;
-      letter-spacing: 0.05em; white-space: nowrap;
-    }
-    .badge-android { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.15); }
-    .badge-harmony { background: rgba(99,102,241,0.1); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.15); }
-    .platform-desc { font-size: clamp(12px, 1.5vw, 14px); color: var(--text-muted); margin-bottom: var(--space-sm); position: relative; z-index: 1; line-height: 1.7; }
-    .platform-features { font-size: clamp(12px, 1.5vw, 14px); color: var(--text-muted); margin-bottom: var(--space-md); position: relative; z-index: 1; }
-    .platform-features li {
-      margin-bottom: 6px; list-style: none; position: relative; padding-left: 22px;
-      transition: color 0.2s;
-    }
-    .platform-features li::before { content: '✓'; position: absolute; left: 0; color: #4ade80; font-weight: 700; }
-    .platform-features li:hover { color: var(--text); }
-    .platform-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); position: relative; z-index: 1; }
-    .platform-meta { margin-top: var(--space-sm); font-size: clamp(10px, 1.2vw, 12px); color: #64748b; position: relative; z-index: 1; }
-    .repo-link { color: var(--primary-light); transition: color 0.2s; }
-    .repo-link:hover { color: var(--accent); }
 
     /* ===== Changelog ===== */
-    .changelog-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-      gap: var(--space-md);
-    }
-    .changelog-column {
-      background: var(--bg-card); border-radius: clamp(14px, 2vw, 20px);
-      padding: clamp(18px, 3vw, 24px);
-      border: 1px solid var(--border); backdrop-filter: blur(12px);
-    }
-    .changelog-column h3 {
-      font-size: clamp(14px, 1.8vw, 17px); font-weight: 700; margin-bottom: var(--space-sm);
-      padding-bottom: var(--space-xs); border-bottom: 1px solid var(--border);
-    }
-    .changelog-list { font-size: clamp(12px, 1.5vw, 14px); color: var(--text-muted); }
-    .changelog-list li {
-      margin-bottom: var(--space-sm); list-style: none; position: relative; padding-left: 18px; line-height: 1.6;
-    }
-    .changelog-list li::before {
-      content: ''; position: absolute; left: 0; top: 8px;
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--primary); box-shadow: 0 0 8px var(--primary);
-    }
-    .changelog-version {
-      display: inline-block; font-size: clamp(9px, 1.2vw, 11px); padding: 2px 7px;
-      border-radius: 5px; font-weight: 600;
-      background: rgba(99,102,241,0.1); color: var(--primary-light);
-      border: 1px solid rgba(99,102,241,0.12); margin-right: 5px;
-    }
-    .changelog-more { margin-top: var(--space-md); font-size: clamp(11px, 1.3vw, 13px); color: var(--text-muted); }
-    .changelog-more a { color: var(--primary-light); transition: color 0.2s; }
-    .changelog-more a:hover { color: var(--accent); }
-    .changelog-loading { opacity: 0.5; animation: changelogPulse 1.8s ease infinite; }
-    @keyframes changelogPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.7; } }
+    .log-grid { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--hair); }
+    .log-col { padding: 20px clamp(14px, 2.5vw, 32px); }
+    .log-col + .log-col { border-left: 1px solid var(--hair-soft); }
+    .log-col h3 { font-family: var(--serif); font-weight: 700; font-size: 18px; margin-bottom: 12px; }
+    .changelog-list { list-style: none; border-top: 1px solid var(--hair-soft); }
+    .changelog-list li { font-size: 13.5px; color: var(--ink-soft); line-height: 1.8; padding: 10px 0; border-bottom: 1px solid var(--hair-soft); }
+    .changelog-version { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--ink); border: 1px solid var(--hair); border-radius: 2px; padding: 1px 7px; margin-right: 8px; background: var(--sheet); white-space: nowrap; }
     .changelog-list li.collapsed { display: none; }
-    .changelog-toggle {
-      display: block; width: 100%; margin-top: var(--space-xs); padding: 6px 0;
-      background: none; border: 1px solid var(--border); border-radius: 8px;
-      color: var(--primary-light); font-size: clamp(11px, 1.3vw, 12px);
-      cursor: pointer; transition: all 0.2s;
+    .changelog-toggle { margin-top: 12px; }
+    .log-more { margin-top: 18px; font-size: 13px; color: var(--ink-soft); }
+    .log-more a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+    @media (max-width: 900px) {
+      .log-grid { grid-template-columns: 1fr; }
+      .log-col + .log-col { border-left: none; border-top: 1px solid var(--hair-soft); }
     }
-    .changelog-toggle:hover { border-color: var(--primary); background: rgba(99,102,241,0.06); }
 
-    /* ===== Open Source ===== */
-    .oss-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
-      gap: var(--space-md);
-    }
-    .oss-card {
-      background: var(--bg-card); border-radius: clamp(14px, 2vw, 18px);
-      padding: clamp(16px, 2.5vw, 24px);
-      border: 1px solid var(--border); backdrop-filter: blur(12px);
-      transition: all 0.3s ease;
-    }
-    .oss-card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
-    .oss-title { font-size: clamp(13px, 1.6vw, 16px); font-weight: 700; margin-bottom: 6px; }
-    .oss-desc { font-size: clamp(11px, 1.4vw, 13px); color: var(--text-muted); margin-bottom: var(--space-xs); line-height: 1.7; }
-    .oss-meta { font-size: clamp(10px, 1.2vw, 12px); color: #64748b; }
-    .oss-meta a { color: var(--primary-light); }
+    /* ===== OSS rows ===== */
+    .oss-list { border-top: 1px solid var(--hair); }
+    .oss-row { display: grid; grid-template-columns: minmax(160px, 220px) 1fr; gap: clamp(14px, 2.5vw, 28px); padding: 13px 0; border-bottom: 1px solid var(--hair-soft); align-items: baseline; }
+    .oss-name { font-family: var(--mono); font-weight: 500; font-size: 14px; color: var(--ink); }
+    .oss-name a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+    .oss-desc { font-size: 14px; color: var(--ink-soft); line-height: 1.8; }
+    @media (max-width: 700px) { .oss-row { grid-template-columns: 1fr; gap: 4px; } }
 
-    /* ===== Developer ===== */
-    .dev-card {
-      background: var(--bg-card); border-radius: clamp(16px, 2.5vw, 24px);
-      padding: clamp(24px, 4vw, 36px);
-      border: 1px solid var(--border); backdrop-filter: blur(12px);
-      max-width: 600px; margin: 0 auto; text-align: center;
-    }
-    .dev-avatar {
-      width: clamp(56px, 8vw, 72px); height: clamp(56px, 8vw, 72px);
-      border-radius: clamp(14px, 2vw, 20px); margin: 0 auto var(--space-sm);
-      background: linear-gradient(135deg, var(--primary), var(--accent2));
-      display: flex; align-items: center; justify-content: center;
-      font-size: clamp(20px, 3vw, 28px); font-weight: 900; color: white;
-      box-shadow: 0 8px 32px rgba(99,102,241,0.3);
-    }
-    .dev-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border-radius: inherit;
-      display: block;
-    }
-    .dev-title { font-size: clamp(16px, 2.2vw, 20px); font-weight: 700; margin-bottom: var(--space-xs); }
-    .dev-desc { font-size: clamp(12px, 1.5vw, 14px); color: var(--text-muted); margin-bottom: var(--space-md); line-height: 1.7; }
-    .dev-links { display: flex; flex-wrap: wrap; gap: var(--space-xs); justify-content: center; }
+    /* ===== About ===== */
+    .about-box { max-width: 620px; }
+    .dev-head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+    .dev-avatar { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--hair); object-fit: cover; display: block; flex-shrink: 0; }
+    .dev-name { font-family: var(--serif); font-weight: 700; font-size: 22px; }
+    .dev-story { font-size: 15px; color: var(--ink-soft); line-height: 1.9; margin-bottom: 20px; }
+    .dev-links { display: flex; gap: 10px; flex-wrap: wrap; }
 
     /* ===== Footer ===== */
-    footer {
-      border-top: 1px solid var(--border);
-      padding: clamp(20px, 3vw, 32px) 0;
-      font-size: clamp(11px, 1.3vw, 13px); color: var(--text-muted);
-      background: rgba(15,23,42,0.3);
-    }
-    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm); align-items: center; }
-    .footer-links { display: flex; flex-wrap: wrap; gap: clamp(10px, 2vw, 20px); }
-    .footer-links a { transition: color 0.2s; }
-    .footer-links a:hover { color: var(--primary-light); }
-
-    /* ===== Animations ===== */
-    .reveal {
-      opacity: 0; transform: translateY(30px);
-      transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .reveal.visible { opacity: 1; transform: translateY(0); }
-    .reveal-delay-1 { transition-delay: 0.1s; }
-    .reveal-delay-2 { transition-delay: 0.2s; }
-    .reveal-delay-3 { transition-delay: 0.3s; }
-    .reveal-delay-4 { transition-delay: 0.4s; }
-    .reveal-delay-5 { transition-delay: 0.5s; }
-
-    /* =============================
-       响应式断点 - 渐进式适配
-       ============================= */
-
-    /* ---- ≤1280px：微调，避免内容贴边 ---- */
-    @media (max-width: 1280px) {
-      .hero { gap: var(--space-md); }
-    }
-
-    /* ---- ≤1024px：平板竖屏 ---- */
-    @media (max-width: 1024px) {
-      .hero {
-        grid-template-columns: 1fr 0.9fr;
-        gap: var(--space-md);
-      }
-      .stats-grid { gap: var(--space-sm); }
-    }
-
-    /* ---- ≤900px：大手机 / 小平板 ---- */
-    @media (max-width: 900px) {
-      .hero {
-        grid-template-columns: 1fr;
-        text-align: center;
-        min-height: auto;
-        padding-top: var(--space-lg);
-      }
-      .hero-subtitle { margin-left: auto; margin-right: auto; }
-      .hero-tags { justify-content: center; }
-      .hero-actions { justify-content: center; }
-      .hero-visual { display: none; }
-      .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    /* ---- ≤768px：手机横屏 / 小平板竖屏 ---- */
-    @media (max-width: 768px) {
-      .menu-toggle { display: flex; align-items: center; justify-content: center; }
-      .nav-links {
-        display: none; position: absolute; top: 100%; left: 0; right: 0;
-        background: rgba(3,7,18,0.98); backdrop-filter: blur(20px);
-        flex-direction: column; padding: var(--space-sm); gap: 2px;
-        border-bottom: 1px solid var(--border);
-      }
-      .nav-links.active { display: flex; }
-      .nav-links a { padding: 12px 16px; border-radius: 10px; }
-      .nav-cta {
-        background: none !important; box-shadow: none !important;
-        border: none !important; padding: 12px 16px !important;
-        text-align: left !important;
-      }
-    }
-
-    /* ---- ≤640px：大手机竖屏 ---- */
-    @media (max-width: 640px) {
-      /* 减小 section#top 与 hero 顶部间距，避免与 mobile-app-icon 间距过大 */
-      section#top { padding-top: var(--space-xs); }
-      .hero { padding-top: var(--space-sm); }
-      .hero-actions {
-        flex-direction: column;
-        width: 100%;
-        align-items: center;
-      }
-      .hero-actions .btn-primary,
-      .hero-actions .btn-ghost {
-        width: min(360px, 90%);
-        max-width: 360px;
-        justify-content: center;
-      }
-      .platform-actions {
-        flex-direction: column;
-      }
-      .platform-actions .btn-primary,
-      .platform-actions .btn-ghost {
-        width: 100%; justify-content: center; text-align: center;
-      }
-      .dev-links { flex-direction: column; }
-      .dev-links .btn-ghost { width: 100%; justify-content: center; }
-    }
-
-    /* ---- ≤480px：小手机 ---- */
-    @media (max-width: 480px) {
-      :root { --edge: 16px; }
-      .hero-tags { gap: 6px; }
-      .stats-grid { grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
-      .stat-number { font-size: clamp(22px, 7vw, 32px); }
-      .footer-inner { flex-direction: column; text-align: center; }
-      .footer-links { justify-content: center; }
-    }
+    footer { background: var(--paper-2); border-top: 1px solid var(--hair); padding: 26px 0; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--ink-soft); font-family: var(--mono); }
+    .footer-links { display: flex; gap: 14px; }
+    .footer-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   </style>
 </head>
 <body>
 
-<canvas id="particles"></canvas>
-
-<!-- Header -->
 <header>
   <div class="container">
-    <nav>
-      <div class="brand">
-        <div class="brand-mark"><img src="icon.png" alt="sys工具箱"></div>
-        <div>sys工具箱</div>
-      </div>
-      <button class="menu-toggle" id="menuToggle" aria-label="菜单">☰</button>
-      <div class="nav-links" id="navLinks">
-        <a href="#features">特性</a>
-        <a href="#platforms">平台</a>
-        <a href="#changelog">更新日志</a>
-        <a href="#oss">开源</a>
-        <a href="#about">关于</a>
-        <a class="nav-cta" href="#platforms">立即下载</a>
+    <nav class="nav">
+      <a class="brand" href="#top"><img src="icon.png" alt="sys工具箱图标" /><span>sys工具箱</span></a>
+      <div class="nav-right">
+        <button class="menu-toggle" id="menuToggle" aria-label="菜单" aria-expanded="false">☰</button>
+        <div class="nav-links" id="navLinks">
+          <a href="#features">特性</a>
+          <a href="#platforms">平台</a>
+          <a href="#changelog">更新日志</a>
+          <a href="#oss">开源</a>
+          <a href="#about">关于</a>
+          <a class="btn btn-solid btn-sm" href="#platforms">立即下载</a>
+        </div>
       </div>
     </nav>
   </div>
 </header>
 
-<!-- Mobile app icon (only shown on small screens) -->
-<div class="mobile-app-icon" role="img" aria-label="sys工具箱">
-  <a href="#top" aria-label="打开 sys工具箱">
-    <div class="app-icon"><img src="icon.png" alt="sys工具箱"></div>
-  </a>
-</div>
-
 <main>
+
   <!-- Hero -->
-  <section id="top" style="position:relative; overflow:hidden;">
-    <div class="glow-orb glow-orb-1"></div>
-    <div class="glow-orb glow-orb-2"></div>
+  <section id="top">
     <div class="container hero">
       <div>
-        <div class="hero-kicker reveal">纯本地 · 大模型 · 数学工具箱</div>
-        <h1 class="hero-title reveal reveal-delay-1">sys工具箱</h1>
-        <p class="hero-subtitle reveal reveal-delay-2">
-          在设备端运行强大且可控的本地大模型，同时提供精准科学计算、方程求解、积分/极限/矩阵工具、AI 对话、模型管理、聊天历史与资料查询。所有能力都可离线使用，数据不出端，兼容 Android 与 HarmonyOS 原生体验。
+        <p class="hero-lead">面向 Android 与 HarmonyOS 的本地工具箱</p>
+        <h1 class="hero-title">算得准、答得出、做得成。</h1>
+        <p class="hero-intro">
+          sys工具箱把两种硬能力装进同一个 App：符号级精确计算——保留根号与分数、解方程、积分、极限、矩阵，由内置 SymPy 引擎完成，不靠模型心算；以及 llama.cpp 与 MNN 双引擎的本地大模型——AI 对话能调用 27 个内置工具，真实生成 PPT 与网页，还能在设备内真实的 Termux 与 Debian 终端里跑命令。模型在设备内加载，断网可用，数据不出端。
         </p>
-        <div class="hero-tags reveal reveal-delay-3">
-          <span class="hero-tag">llama.cpp 本地大模型</span>
-          <span class="hero-tag">MNN 端侧推理</span>
-          <span class="hero-tag">精准科学计算器</span>
-          <span class="hero-tag">积分/极限/矩阵/单位换算</span>
-          <span class="hero-tag">模型市场与自定义模型</span>
-          <span class="hero-tag">100% 本地隐私</span>
-        </div>
-        <div class="hero-actions reveal reveal-delay-4">
-          <a class="btn-primary" href="#platforms">⬇ 选择平台版本</a>
-          <a class="btn-ghost" href="#changelog">📋 更新日志</a>
+        <div class="hero-cta">
+          <a class="btn btn-solid" href="#platforms">下载对应平台版本</a>
+          <a class="btn btn-ghost" href="#changelog">查看更新日志</a>
         </div>
       </div>
-      <div class="hero-visual reveal reveal-delay-3">
-        <div class="phone-mock">
-          <div class="phone-notch"></div>
-          <div class="phone-screen">
-            <div class="phone-status"><span>12:00</span><span>📶 🔋</span></div>
-            <div class="phone-app-header">
-              <div class="phone-title">sys工具箱</div>
-              <div class="phone-ai-dot" title="本地模型已就绪"></div>
-            </div>
-            <div class="phone-input">2√2 × 13/13</div>
-            <div class="phone-result">= 2√2 ≈ 2.8284...</div>
-            <div class="phone-equation">📐 x² + 2x + 1 = 0 → x = -1</div>
-            <div class="phone-chip-row">
-              <span class="phone-chip">保留根号</span>
-              <span class="phone-chip">保留分数</span>
-              <span class="phone-chip">解方程</span>
-              <span class="phone-chip">本地AI</span>
-            </div>
-            <div class="phone-ai-bubble">本地模型已加载，完全断网可用，数据不出端 🛡️</div>
+      <figure>
+        <div class="fig-panel">
+          <div class="fig-row">
+            <span class="fig-label">例 1 · 化简</span>
+            <span class="fig-expr">2√<span class="rad">2</span> × 13/13</span>
           </div>
+          <div class="fig-row fig-answer">
+            <span class="fig-label">结果</span>
+            <span class="mark">2√<span class="rad">2</span></span>
+            <span class="approx">≈ 2.8284271（保留根号 · 精确值）</span>
+          </div>
+          <div class="fig-row">
+            <span class="fig-label">例 2 · 定积分</span>
+            <span class="fig-expr">∫<sub>0</sub><sup>∞</sup> e<sup>−x²</sup> dx</span>
+          </div>
+          <div class="fig-row fig-answer">
+            <span class="fig-label">结果</span>
+            <span class="mark d2">√<span class="rad">π</span> / 2</span>
+            <span class="approx">≈ 0.8862269（符号精确解）</span>
+          </div>
+          <div class="fig-foot">引擎：本地 SymPy，离线可用，0 次网络请求</div>
         </div>
-      </div>
+        <figcaption class="fig-caption">图 1 · 本地引擎给出的精确解：保留根号与分数，符号结果不近似。</figcaption>
+      </figure>
     </div>
   </section>
 
-  <!-- Stats -->
-  <section class="stats">
-    <div class="container">
-      <div class="stats-grid">
-        <div class="reveal">
-          <div class="stat-number">100%</div>
-          <div class="stat-label">本地运行，数据不出端</div>
-        </div>
-        <div class="reveal reveal-delay-1">
-          <div class="stat-number">2</div>
-          <div class="stat-label">推理引擎（llama.cpp + MNN）</div>
-        </div>
-        <div class="reveal reveal-delay-2">
-          <div class="stat-number">2</div>
-          <div class="stat-label">平台（Android + HarmonyOS）</div>
-        </div>
+  <!-- Spec strip -->
+  <section class="strip" aria-label="关键数据">
+    <div class="container strip-grid">
+      <div class="strip-cell">
+        <div class="strip-label">推理引擎</div>
+        <div class="strip-value">llama.cpp + MNN</div>
+      </div>
+      <div class="strip-cell">
+        <div class="strip-label">运行平台</div>
+        <div class="strip-value">Android / HarmonyOS</div>
+      </div>
+      <div class="strip-cell">
+        <div class="strip-label">智能体工具</div>
+        <div class="strip-value">27 个内置（鸿蒙版）</div>
+      </div>
+      <div class="strip-cell">
+        <div class="strip-label">数据边界</div>
+        <div class="strip-value">不出设备</div>
       </div>
     </div>
   </section>
 
   <!-- Features -->
-  <section id="features" class="dark" style="position:relative; overflow:hidden;">
-    <div class="glow-orb glow-orb-3"></div>
+  <section id="features" class="section">
     <div class="container">
-      <div class="section-kicker reveal">核心能力</div>
-      <h2 class="section-title reveal reveal-delay-1">精准计算 + 本地大模型<br/>一个工具箱全搞定</h2>
-      <p class="section-desc reveal reveal-delay-2">
-        不只是一个计算器，而是一套面向本地场景的“算 + 问 + 管理”工具箱：数学工具集、AI 对话、模型下载、聊天历史、后台任务与系统体验都能在设备内完成。
-      </p>
-      <div class="features-grid">
-        <article class="feature-card reveal">
-          <div class="feature-icon">🧮</div>
-          <h3 class="feature-title">精准科学计算</h3>
-          <p class="feature-desc">支持保留根号与分数的精确计算，覆盖方程、表达式、常数、单位换算与符号结果，较传统计算器更适合学习与科研场景。</p>
-        </article>
-        <article class="feature-card reveal reveal-delay-1">
-          <div class="feature-icon">📐</div>
-          <h3 class="feature-title">数学工具集</h3>
-          <p class="feature-desc">内置积分、极限、矩阵、排列组合、级数求和、单位换算等常用数学工具，帮助用户快速完成更复杂的计算任务。</p>
-        </article>
-        <article class="feature-card reveal reveal-delay-2">
-          <div class="feature-icon">📘</div>
-          <h3 class="feature-title">智能方程求解</h3>
-          <p class="feature-desc">一键输入并解析一元一次/二次等常见方程，结果清晰展示，适合课堂练习、作业检查与日常求解。</p>
-        </article>
-        <article class="feature-card reveal reveal-delay-3">
-          <div class="feature-icon">🗨️</div>
-          <h3 class="feature-title">本地 AI 对话</h3>
-          <p class="feature-desc">内置离线聊天能力，支持连续对话、历史回看、Markdown 展示、思维过程呈现与资料查询，让本地模型真正可被日常使用。</p>
-        </article>
-        <article class="feature-card reveal reveal-delay-4">
-          <div class="feature-icon">🧠</div>
-          <h3 class="feature-title">模型市场与自定义模型</h3>
-          <p class="feature-desc">内置模型市场，可快速下载与切换主流本地模型；同时支持用户自行导入自己的模型文件，并配套后台下载与任务管理。</p>
-        </article>
-        <article class="feature-card reveal reveal-delay-5">
-          <div class="feature-icon">🎧</div>
-          <h3 class="feature-title">多模态与语音能力</h3>
-          <p class="feature-desc">项目中已包含视觉、音频、视频、语音识别与文生图等多模态模型框架，满足更多端侧 AI 场景的扩展需求。</p>
-        </article>
-        <article class="feature-card reveal reveal-delay-6">
-          <div class="feature-icon">🌓</div>
-          <h3 class="feature-title">深色主题与多语言</h3>
-          <p class="feature-desc">提供深色主题、国际化文本支持与沉浸式交互体验，让应用在不同场景下都更舒适、更易于使用。</p>
-        </article>
-        <article class="feature-card reveal reveal-delay-7">
-          <div class="feature-icon">🛡️</div>
-          <h3 class="feature-title">纯本地隐私与系统体验</h3>
-          <p class="feature-desc">所有核心推理与计算都在设备内完成，配合通知、后台任务与原生交互，提供更安心、更顺手的离线体验。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">🧩</div>
-          <h3 class="feature-title">AI 深度思考模式</h3>
-          <p class="feature-desc">开启后模型像人类一样逐步展示推理过程，逻辑推演清晰可见，复杂问题、数学推导与多步规划都更易理解。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">🌐</div>
-          <h3 class="feature-title">AI 联网搜索</h3>
-          <p class="feature-desc">遇到不确定的问题可实时联网检索资料，结合本地知识给出更准确、更具时效性的回答，断网时仍可纯本地运行。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">🎛️</div>
-          <h3 class="feature-title">参数调节与模式预设</h3>
-          <p class="feature-desc">自由调节回答的创意程度、长度与重复度等参数；内置创意 / 平衡 / 精确三档风格，一键切换不同对话语气。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">⚡</div>
-          <h3 class="feature-title">流式输出与富文本</h3>
-          <p class="feature-desc">回复内容逐字实时显示（打字机效果），配合 Markdown 富文本渲染，代码、公式、列表与表格都能正常呈现。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">✏️</div>
-          <h3 class="feature-title">智能表达式编辑</h3>
-          <p class="feature-desc">支持光标左右移动修改、超长算式自动缩放显示；SHIFT 功能键直达反三角函数、阶乘等高级运算，并内置自然常数 e。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">🎯</div>
-          <h3 class="feature-title">高精度计算内核</h3>
-          <p class="feature-desc">分数运算误差降低约 99%，方程可显示复数根，支持万以内超大数阶乘与表达式智能化简，结果更精准、更易读。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">📦</div>
-          <h3 class="feature-title">实况窗与后台下载</h3>
-          <p class="feature-desc">鸿蒙端模型下载进度通过系统实况窗（Live View）在状态栏与通知中心实时呈现，配合后台长时任务，退到后台也不中断。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">✨</div>
-          <h3 class="feature-title">沉浸光感与个性化</h3>
-          <p class="feature-desc">鸿蒙端提供沉浸材质（点光视效 / 滚动渐变模糊）、浅色 / 深色 / 跟随系统主题、13 种界面语言，并可自定义首页与 Tab 顺序。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">🔌</div>
-          <h3 class="feature-title">本地 OpenAI 兼容 API</h3>
-          <p class="feature-desc">内置兼容 OpenAI 协议的本地推理服务，可对接任意第三方客户端，把端侧模型变成你私有、离线、可控的 API。</p>
-        </article>
-
-        <article class="feature-card reveal">
-          <div class="feature-icon">🧮</div>
-          <h3 class="feature-title">SymPy 符号计算引擎</h3>
-          <p class="feature-desc">集成 SymPy 符号数学引擎，为积分、极限、方程、矩阵等高级数学工具提供精确的代数推导与符号化简能力。</p>
-        </article>
+      <div class="sec-label">特性</div>
+      <h2 class="sec-title">一个工具箱，从计算到生成</h2>
+      <p class="sec-desc">下面是 sys工具箱的能力规格清单，按平台支持标注。所有核心能力都在设备内运行。</p>
+      <div class="spec-list">
+        <div class="spec-row">
+          <div class="spec-name">精确符号计算<span class="tag">双平台</span></div>
+          <div class="spec-desc">保留根号与分数，覆盖方程、表达式、常数、单位换算与符号结果。鸿蒙版使用纯 ArkTS 的 SymPy 引擎，安卓版通过 Chaquopy 内嵌 Python，都不依赖模型心算。</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-name">本地大模型对话<span class="tag">双平台</span></div>
+          <div class="spec-desc">llama.cpp（GGUF）与 MNN 双引擎推理，流式输出、思维过程与 Markdown 渲染，聊天历史 SQLite 持久化，可回看与删除。</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-name">智能体与内置工具<span class="tag">鸿蒙版</span></div>
+          <div class="spec-desc">27 个内置工具：文件读写、联网搜索、计算与解方程、插件管理；多轮 Agent 循环、子代理与任务清单，工具调用过程逐条可见。</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-name">真实文件产出<span class="tag">鸿蒙版</span></div>
+          <div class="spec-desc">create_pptx 手写 OOXML，生成可被 PowerPoint / WPS 打开的 .pptx；create_html 产出独立零依赖网页。</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-name">插件系统<span class="tag">鸿蒙版</span></div>
+          <div class="spec-desc">prompt / chain / script 三种插件形态，宿主铸造 ID，版本只追加；脚本插件在受限白名单 API 的沙箱中运行。</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-name">终端与实况窗<span class="tag">双平台</span></div>
+          <div class="spec-desc">安卓版内置真实 Termux 环境：termux-app 源码随仓库分发，在 proot 用户态运行 Termux 软件源（官方与国内镜像）。鸿蒙版移植 HiSH 的 UML（用户态 Linux）Debian 终端，xterm.js 前端。实况窗实时显示模型下载进度与后台长时任务。</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-name">模型市场与下载<span class="tag">双平台</span></div>
+          <div class="spec-desc">内置模型市场，支持下载、切换与自定义模型导入，配套后台下载任务与通知。</div>
+        </div>
+        <div class="spec-row">
+          <div class="spec-name">语音与基准测试<span class="tag">安卓版</span></div>
+          <div class="spec-desc">ASR 语音识别框架、视觉 / 音频 / 视频与文生图模型框架；prefill / decode 吞吐量基准测试（tokens/s）。</div>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- Platforms -->
-  <section id="platforms">
+  <section id="platforms" class="section">
     <div class="container">
-      <div class="section-kicker reveal">双平台版本</div>
-      <h2 class="section-title reveal reveal-delay-1">安卓与鸿蒙<br/>本地大模型都能用</h2>
-      <p class="section-desc reveal reveal-delay-2">
-        同一工具箱，两种原生体验。安卓端提供完整的 APK 与模型市场；鸿蒙端则以 ArkUI / HarmonyOS 系统能力为基础，提供更贴近系统原生的离线 AI 与数学体验。
-      </p>
-      <div class="platform-grid">
-        <article class="platform-card reveal">
-          <div class="platform-head">
-            <div class="platform-title">sys工具箱 · 安卓版</div>
-            <span class="platform-badge badge-android">Android</span>
+      <div class="sec-label">平台</div>
+      <h2 class="sec-title">原生双版本，下载即用</h2>
+      <p class="sec-desc">版本号与大小实时同步自 Gitee Releases。</p>
+      <div class="plat-grid">
+        <article class="plat-col">
+          <div class="plat-head">
+            <h3 class="plat-title">安卓原生版</h3>
+            <span class="tag">APK · arm64</span>
           </div>
-          <p class="platform-desc">
-            基于 llama.cpp 与 MNN，在安卓设备上实现高性能本地大模型推理、精准计算、方程求解与聊天历史管理，适合需要完整离线体验的用户。
-          </p>
-          <ul class="platform-features">
-            <li>🧮 精准科学计算，保留根号与分数</li>
-            <li>📐 智能方程求解与符号结果展示</li>
-            <li>� 积分、极限、矩阵、排列组合、单位换算等数学工具</li>
-            <li>🗨️ 本地 AI 对话、历史记录与 Markdown 展示</li>
-            <li>🧠 模型市场、模型下载、后台任务与自定义模型导入</li>
-            <li>🎧 支持视觉 / 音频 / 视频等多模态模型框架</li>
-            <li>🛡️ 100% 本地运行，数据不出端</li>
+          <p class="plat-desc">原生 Android 工具箱：MNN 与 llama.cpp 双引擎，内嵌 Python 跑 SymPy，还带内置的 Termux 终端环境。</p>
+          <ul class="plat-list">
+            <li>MNN / llama.cpp 双引擎本地推理，支持 QNN 加速</li>
+            <li>Chaquopy 内嵌 Python，SymPy 精确解方程</li>
+            <li>内置 Termux 环境：termux-app 源码、proot 用户态与 Termux 软件源</li>
+            <li>ASR 语音识别、聊天历史 SQLite 持久化</li>
+            <li>模型市场：下载、切换、自定义导入与后台任务</li>
+            <li>基准测试：prefill / decode 吞吐量（tokens/s）</li>
           </ul>
-          <div class="platform-actions">
-            <a id="downloadApk" class="btn-primary" href="https://gitee.com/sys200812/sys-calculator/releases" target="_blank" rel="noopener">⬇ 下载 APK</a>
+          <div class="plat-actions">
+            <a id="downloadApk" class="btn btn-solid" href="https://gitee.com/sys200812/sys-calculator/releases" target="_blank" rel="noopener">下载 APK</a>
           </div>
-          <div class="platform-meta" id="androidMeta">正在获取最新版本...</div>
+          <div class="plat-meta" id="androidMeta">正在获取最新版本…</div>
         </article>
-        <article class="platform-card reveal reveal-delay-2">
-          <div class="platform-head">
-            <div class="platform-title">sys工具箱 · 鸿蒙版</div>
-            <span class="platform-badge badge-harmony">HarmonyOS</span>
+        <article class="plat-col">
+          <div class="plat-head">
+            <h3 class="plat-title">鸿蒙原生版</h3>
+            <span class="tag">HAP · v7.0.0</span>
           </div>
-          <p class="platform-desc">
-            为 HarmonyOS 量身打造的本地 AI 与数学工具集，结合原生交互与系统能力，提供更流畅、更节能的离线推理体验。
-          </p>
-          <p class="platform-desc" style="margin-top:6px;font-weight:700;color:#e6e9ff;">
-            鸿蒙首款本地大模型 APP：原生、离线、可控。
-          </p>
-          <ul class="platform-features">
-            <li>🧮 精准科学计算、方程求解与符号表达式处理</li>
-            <li>📘 积分、极限、矩阵、单位换算等数学工具</li>
-            <li>🗨️ 本地 AI 对话、聊天历史、Markdown 与思考展示</li>
-            <li>🦙 llama.cpp / MNN 双引擎本地推理</li>
-            <li>🧠 模型管理、下载、切换与后台任务能力</li>
-            <li>📦 实况窗（Live View）下载进度与后台长时任务，进度实时可见</li>
-            <li>🎨 HarmonyOS 原生界面、沉浸材质、深色主题与系统能力融合</li>
-            <li>🛡️ 纯本地隐私护城河，数据不出端</li>
+          <p class="plat-desc">为 HarmonyOS 打造的本地 AI 与数学工具箱：原生交互、实况窗、12 种界面语言。</p>
+          <p class="plat-claim">鸿蒙首款本地大模型 APP：原生、离线、可控。</p>
+          <ul class="plat-list">
+            <li>llama.cpp（GGUF）+ MNN 双引擎，子代理共享权重、独立上下文</li>
+            <li>27 个内置工具：文件、搜索、计算、插件管理</li>
+            <li>真实产出：OOXML 的 .pptx 与零依赖 .html</li>
+            <li>移植 HiSH 的 UML Debian 终端：设备内运行真实 Linux</li>
+            <li>插件系统：prompt / chain / script，版本只追加</li>
+            <li>实况窗：下载进度与后台任务实时可见</li>
+            <li>任务中心：子代理、后台任务与清单进度</li>
+            <li>OpenAI 兼容 API 服务与纯 ArkTS SymPy</li>
+            <li>12 种界面语言、流式输出、Markdown 与思考展示</li>
           </ul>
-          <div class="platform-actions">
-            <a id="downloadHap" class="btn-primary" href="https://gitee.com/sys200812/sys-toolkit/releases" target="_blank" rel="noopener">⬇ 下载 HAP</a>
-            <a class="btn-ghost" href="https://appgallery.huawei.com/app/detail?id=com.songyangshuo.calculator_ohos&channelId=SHARE&source=appshare" target="_blank" rel="noopener">📱 华为应用市场</a>
+          <div class="plat-actions">
+            <a id="downloadHap" class="btn btn-solid" href="https://gitee.com/sys200812/sys-toolkit/releases" target="_blank" rel="noopener">下载 HAP</a>
+            <a class="btn btn-ghost" href="https://appgallery.huawei.com/app/detail?id=com.songyangshuo.calculator_ohos&channelId=SHARE&source=appshare" target="_blank" rel="noopener">华为应用市场</a>
           </div>
-          <div class="platform-meta" id="harmonyMeta">正在获取最新版本...</div>
+          <div class="plat-meta" id="harmonyMeta">正在获取最新版本…</div>
         </article>
       </div>
     </div>
   </section>
 
   <!-- Changelog -->
-  <section id="changelog" class="dark">
+  <section id="changelog" class="section">
     <div class="container">
-      <div class="section-kicker reveal">更新日志</div>
-      <h2 class="section-title reveal reveal-delay-1">从计算器到工具箱<br/>持续进化</h2>
-      <p class="section-desc reveal reveal-delay-2">
-        数据实时同步自 Gitee Releases，展示安卓版与鸿蒙版的最新更新内容。
-      </p>
-      <div class="changelog-grid">
-        <div class="changelog-column reveal">
-          <h3>🤖 安卓版</h3>
+      <div class="sec-label">更新日志</div>
+      <h2 class="sec-title">从计算器到工具箱，持续进化</h2>
+      <p class="sec-desc">数据实时同步自 Gitee Releases，展示安卓版与鸿蒙版的最新更新。</p>
+      <div class="log-grid">
+        <div class="log-col">
+          <h3>安卓版</h3>
           <ul class="changelog-list" id="androidChangelog">
-            <li class="changelog-loading">加载中...</li>
+            <li>加载中…</li>
           </ul>
-          <button class="changelog-toggle" id="androidToggle" style="display:none" onclick="toggleChangelog('androidChangelog','androidToggle')">展开全部 ▾</button>
+          <button class="btn btn-ghost btn-sm changelog-toggle" id="androidToggle" style="display:none" onclick="toggleChangelog('androidChangelog','androidToggle')">展开全部 ▾</button>
         </div>
-        <div class="changelog-column reveal reveal-delay-2">
-          <h3>🔷 鸿蒙版</h3>
+        <div class="log-col">
+          <h3>鸿蒙版</h3>
           <ul class="changelog-list" id="harmonyChangelog">
-            <li class="changelog-loading">加载中...</li>
+            <li>加载中…</li>
           </ul>
-          <button class="changelog-toggle" id="harmonyToggle" style="display:none" onclick="toggleChangelog('harmonyChangelog','harmonyToggle')">展开全部 ▾</button>
+          <button class="btn btn-ghost btn-sm changelog-toggle" id="harmonyToggle" style="display:none" onclick="toggleChangelog('harmonyChangelog','harmonyToggle')">展开全部 ▾</button>
         </div>
       </div>
-      <div class="changelog-more reveal">
-        完整更新日志：
-        <a href="https://gitee.com/sys200812/sys-calculator/releases" target="_blank" rel="noopener">安卓版 Releases</a> /
-        <a href="https://gitee.com/sys200812/sys-toolkit/releases" target="_blank" rel="noopener">鸿蒙版 Releases</a>
-      </div>
+      <p class="log-more">完整更新日志：<a href="https://gitee.com/sys200812/sys-calculator/releases" target="_blank" rel="noopener">安卓版 Releases</a> / <a href="https://gitee.com/sys200812/sys-toolkit/releases" target="_blank" rel="noopener">鸿蒙版 Releases</a></p>
     </div>
   </section>
 
-  <!-- Open Source -->
-  <section id="oss">
+  <!-- Open source -->
+  <section id="oss" class="section">
     <div class="container">
-      <div class="section-kicker reveal">开源与鸣谢</div>
-      <h2 class="section-title reveal reveal-delay-1">站在优秀开源项目的肩膀上</h2>
-      <p class="section-desc reveal reveal-delay-2">
-        sys工具箱的实现离不开以下优秀的开源项目与生态，也欢迎更多开发者参与贡献。
-      </p>
-      <div class="oss-grid">
-        <article class="oss-card reveal">
-          <h3 class="oss-title">llama.cpp</h3>
-          <p class="oss-desc">极致轻量化 LLM 推理框架，sys工具箱本地大模型运行的基石。</p>
-        </article>
-        <article class="oss-card reveal reveal-delay-1">
-          <h3 class="oss-title">MNN</h3>
-          <p class="oss-desc">阿里巴巴开源的高效轻量级深度学习推理引擎，为端侧加速提供强大支持。</p>
-        </article>
+      <div class="sec-label">开源与鸣谢</div>
+      <h2 class="sec-title">站在优秀开源项目的肩膀上</h2>
+      <p class="sec-desc">sys工具箱的实现离不开以下开源项目与生态，欢迎更多开发者参与贡献。</p>
+      <div class="oss-list">
+        <div class="oss-row">
+          <div class="oss-name">llama.cpp</div>
+          <div class="oss-desc">极致轻量化的 LLM 推理框架，GGUF 本地模型运行的基石。</div>
+        </div>
+        <div class="oss-row">
+          <div class="oss-name">MNN</div>
+          <div class="oss-desc">阿里巴巴开源的高效轻量级深度学习推理引擎，为端侧加速提供支持。</div>
+        </div>
+        <div class="oss-row">
+          <div class="oss-name">SymPy</div>
+          <div class="oss-desc">Python 符号数学库，精确计算能力的来源；移植为纯 ArkTS 并经 Chaquopy 内嵌运行。</div>
+        </div>
+        <div class="oss-row">
+          <div class="oss-name">Chaquopy</div>
+          <div class="oss-desc">Android 内嵌 Python 运行时，让 SymPy 直接在设备上运行。</div>
+        </div>
+        <div class="oss-row">
+          <div class="oss-name">Termux</div>
+          <div class="oss-desc">Android 终端生态；termux-app 源码随 third_party 分发（GPLv3，其中 terminal-emulator 组件为 Apache-2.0），复用其引导与 PTY 渲染层。</div>
+        </div>
+        <div class="oss-row">
+          <div class="oss-name"><a href="https://github.com/harmoninux/HiSH" target="_blank" rel="noopener">HiSH</a></div>
+          <div class="oss-desc">鸿蒙侧 Linux 生态（MIT）；鸿蒙版移植其 UML 用户态 Linux 的 Debian 终端与 xterm.js 前端，UML 运行时 uml-ohos 为 GPL。</div>
+        </div>
+        <div class="oss-row">
+          <div class="oss-name">FluidMarkdown</div>
+          <div class="oss-desc">流式 Markdown 渲染库，用于模型输出的实时排版。</div>
+        </div>
+        <div class="oss-row">
+          <div class="oss-name">DeepSeek Harness</div>
+          <div class="oss-desc">智能体工具与插件体系的设计蓝本，工具调用协议与插件纪律沿其架构。</div>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- About -->
-  <section id="about" class="dark">
+  <section id="about" class="section">
     <div class="container">
-      <div class="section-kicker reveal">关于开发者</div>
-      <h2 class="section-title reveal reveal-delay-1" style="text-align:center;">独立开发，持续打磨</h2>
-      <div class="dev-card reveal reveal-delay-2">
-        <div class="dev-avatar"><img src="image2.jpeg" alt="宋阳烁" loading="lazy" decoding="async"></div>
-        <h3 class="dev-title">宋阳烁</h3>
-        <p class="dev-desc">
-          sys工具箱由宋阳烁独立开发，专注于本地大模型与端侧 AI 应用。项目从「sys计算器」起步，逐步演进为涵盖数学计算与本地大模型的综合工具箱，始终坚持"纯本地、隐私优先"的设计理念。
+      <div class="sec-label">关于开发者</div>
+      <h2 class="sec-title">独立开发，持续打磨</h2>
+      <div class="about-box">
+        <div class="dev-head">
+          <img class="dev-avatar" src="image2.jpeg" alt="宋阳烁" loading="lazy" decoding="async" />
+          <div class="dev-name">宋阳烁</div>
+        </div>
+        <p class="dev-story">
+          sys工具箱由宋阳烁独立开发，专注于本地大模型与端侧 AI 应用。项目从「sys计算器」起步，逐步演进为涵盖精确计算与本地大模型的综合工具箱，始终坚持「纯本地、隐私优先」的设计理念。
         </p>
         <div class="dev-links">
-          <a class="btn-ghost" href="https://gitee.com/sys200812" target="_blank" rel="noopener">🏠 Gitee 主页</a>
+          <a class="btn btn-ghost btn-sm" href="https://gitee.com/sys200812" target="_blank" rel="noopener">Gitee 主页</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/sys2008" target="_blank" rel="noopener">GitHub 主页</a>
         </div>
       </div>
     </div>
   </section>
+
 </main>
 
-<!-- Footer -->
 <footer>
-  <div class="container">
-    <div class="footer-inner">
-      <div>© 2026 宋阳烁 · sys工具箱 </div>
-      <div class="footer-links">
-        <a id="footerApk" href="https://gitee.com/sys200812/sys-calculator/releases" target="_blank">安卓版下载</a>
-        <a id="footerHap" href="https://gitee.com/sys200812/sys-toolkit/releases" target="_blank">鸿蒙版下载</a>
-      </div>
+  <div class="container footer-inner">
+    <div>© 2026 宋阳烁 · sys工具箱 · systoolkit.com</div>
+    <div class="footer-links">
+      <a id="footerApk" href="https://gitee.com/sys200812/sys-calculator/releases" target="_blank" rel="noopener">安卓版下载</a>
+      <a id="footerHap" href="https://gitee.com/sys200812/sys-toolkit/releases" target="_blank" rel="noopener">鸿蒙版下载</a>
     </div>
   </div>
 </footer>
@@ -944,12 +492,12 @@
 <script>
 // ===== Gitee API 集成 =====
 (function() {
-  const API_BASE = 'https://gitee.com/api/v5/repos';
-  const SHOW_COUNT = 8;
+  var API_BASE = 'https://gitee.com/api/v5/repos';
+  var SHOW_COUNT = 8;
 
-  const repos = [
-    { owner: 'sys200812', repo: 'sys-calculator', ext: '.apk',  label: '安卓版', listId: 'androidChangelog', btnId: 'downloadApk', footerId: 'footerApk', metaId: 'androidMeta', toggleId: 'androidToggle' },
-    { owner: 'sys200812', repo: 'sys-toolkit',    ext: '.hap',  label: '鸿蒙版', listId: 'harmonyChangelog', btnId: 'downloadHap', footerId: 'footerHap', metaId: 'harmonyMeta', toggleId: 'harmonyToggle' }
+  var repos = [
+    { owner: 'sys200812', repo: 'sys-calculator', ext: '.apk', label: '安卓版', listId: 'androidChangelog', btnId: 'downloadApk', footerId: 'footerApk', metaId: 'androidMeta', toggleId: 'androidToggle' },
+    { owner: 'sys200812', repo: 'sys-toolkit', ext: '.hap', label: '鸿蒙版', listId: 'harmonyChangelog', btnId: 'downloadHap', footerId: 'footerHap', metaId: 'harmonyMeta', toggleId: 'harmonyToggle' }
   ];
 
   function esc(str) {
@@ -974,7 +522,7 @@
     for (var i = 0; i < lines.length && out.length < 4; i++) {
       var line = lines[i].trim();
       if (!line) continue;
-      if (line.startsWith('---') || line.startsWith('![') || line.startsWith('<')) continue;
+      if (line.indexOf('---') === 0 || line.indexOf('![') === 0 || line.indexOf('<') === 0) continue;
       out.push(line);
     }
     var result = out.join(' ');
@@ -996,18 +544,16 @@
       var body = extractChangelog(r.body || '');
       var date = '';
       if (r.created_at) {
-        date = ' <small style="color:#64748b">' + esc(r.created_at.substring(0, 10)) + '</small>';
+        date = ' <small style="color:#5B6B7C;font-size:11px">' + esc(r.created_at.substring(0, 10)) + '</small>';
       }
       var cls = i >= SHOW_COUNT ? ' class="collapsed"' : '';
       html += '<li' + cls + '><span class="changelog-version">' + esc(version) + '</span>' + esc(body) + date + '</li>';
     }
     list.innerHTML = html;
-    // 保存默认显示数量，便于折叠/展开时重新计算
     try { list.dataset.showCount = SHOW_COUNT; list.dataset.total = releases.length; } catch (e) {}
-
     if (toggle) {
       if (releases.length > SHOW_COUNT) {
-        toggle.style.display = 'block';
+        toggle.style.display = 'inline-flex';
         toggle.textContent = '展开全部 (' + releases.length + ' 个版本) ▾';
         toggle._expanded = false;
       } else {
@@ -1032,16 +578,12 @@
   function updateDownload(releases, btnId, footerId, metaId, ext) {
     var found = findAsset(releases, ext);
     if (!found) return;
-
     var url = found.asset.browser_download_url;
     if (!url) return;
-
     var btn = document.getElementById(btnId);
     if (btn) btn.href = url;
-
     var footer = document.getElementById(footerId);
     if (footer) footer.href = url;
-
     var meta = document.getElementById(metaId);
     if (meta) {
       var version = found.release.tag_name || found.release.name || '';
@@ -1069,7 +611,7 @@
         }
         var meta = document.getElementById(cfg.metaId);
         if (meta) {
-          meta.innerHTML = '无法获取版本信息，<a href="https://gitee.com/' + cfg.owner + '/' + cfg.repo + '/releases" target="_blank" class="repo-link">前往 Releases 页面</a>';
+          meta.innerHTML = '无法获取版本信息，<a href="https://gitee.com/' + cfg.owner + '/' + cfg.repo + '/releases" target="_blank" rel="noopener" style="color:#1C2A38;text-decoration:underline">前往 Releases 页面</a>';
         }
       });
   });
@@ -1093,137 +635,33 @@ function toggleChangelog(listId, toggleId) {
   }
 }
 
-// ===== Mobile Menu =====
-const menuToggle = document.getElementById('menuToggle');
-const navLinks = document.getElementById('navLinks');
-menuToggle.addEventListener('click', () => {
+// ===== 移动端菜单 =====
+var menuToggle = document.getElementById('menuToggle');
+var navLinks = document.getElementById('navLinks');
+menuToggle.addEventListener('click', function() {
   navLinks.classList.toggle('active');
-  menuToggle.textContent = navLinks.classList.contains('active') ? '✕' : '☰';
+  var open = navLinks.classList.contains('active');
+  menuToggle.textContent = open ? '✕' : '☰';
+  menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
 });
-document.querySelectorAll('.nav-links a').forEach(link => {
-  link.addEventListener('click', () => {
+var navItems = document.querySelectorAll('.nav-links a');
+for (var n = 0; n < navItems.length; n++) {
+  navItems[n].addEventListener('click', function() {
     navLinks.classList.remove('active');
     menuToggle.textContent = '☰';
+    menuToggle.setAttribute('aria-expanded', 'false');
   });
-});
+}
 
-// ===== Scroll Reveal =====
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('visible');
-    }
+// ===== 红笔标注：页面加载后给精确解划线（唯一的编排动效） =====
+(function() {
+  var marks = document.querySelectorAll('.mark');
+  window.addEventListener('load', function() {
+    setTimeout(function() {
+      for (var i = 0; i < marks.length; i++) { marks[i].classList.add('lit'); }
+    }, 220);
   });
-}, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-
-// ===== Particle Background =====
-const canvas = document.getElementById('particles');
-const ctx = canvas.getContext('2d');
-let particles = [];
-let mouse = { x: null, y: null };
-let animId;
-
-function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-resize();
-
-let resizeTimer;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    resize();
-    initParticles();
-  }, 200);
-});
-window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-window.addEventListener('mouseleave', () => { mouse.x = null; mouse.y = null; });
-
-class Particle {
-  constructor() {
-    this.reset();
-  }
-  reset() {
-    this.x = Math.random() * canvas.width;
-    this.y = Math.random() * canvas.height;
-    this.size = Math.random() * 1.5 + 0.5;
-    this.speedX = (Math.random() - 0.5) * 0.3;
-    this.speedY = (Math.random() - 0.5) * 0.3;
-    this.opacity = Math.random() * 0.4 + 0.1;
-  }
-  update() {
-    this.x += this.speedX;
-    this.y += this.speedY;
-    if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
-    if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
-  }
-  draw() {
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(99, 102, 241, ${this.opacity})`;
-    ctx.fill();
-  }
-}
-
-function initParticles() {
-  const count = Math.min(70, Math.floor(canvas.width * canvas.height / 18000));
-  particles = [];
-  for (let i = 0; i < count; i++) {
-    particles.push(new Particle());
-  }
-}
-initParticles();
-
-function connectParticles() {
-  const maxDist = 110;
-  for (let a = 0; a < particles.length; a++) {
-    for (let b = a + 1; b < particles.length; b++) {
-      const dx = particles[a].x - particles[b].x;
-      const dy = particles[a].y - particles[b].y;
-      const dist = dx * dx + dy * dy;
-      if (dist < maxDist * maxDist) {
-        const opacity = (1 - Math.sqrt(dist) / maxDist) * 0.08;
-        ctx.beginPath();
-        ctx.strokeStyle = `rgba(99, 102, 241, ${opacity})`;
-        ctx.lineWidth = 0.5;
-        ctx.moveTo(particles[a].x, particles[a].y);
-        ctx.lineTo(particles[b].x, particles[b].y);
-        ctx.stroke();
-      }
-    }
-    if (mouse.x !== null) {
-      const dx = particles[a].x - mouse.x;
-      const dy = particles[a].y - mouse.y;
-      const dist = dx * dx + dy * dy;
-      const maxMouse = 140;
-      if (dist < maxMouse * maxMouse) {
-        const opacity = (1 - Math.sqrt(dist) / maxMouse) * 0.15;
-        ctx.beginPath();
-        ctx.strokeStyle = `rgba(34, 211, 238, ${opacity})`;
-        ctx.lineWidth = 0.5;
-        ctx.moveTo(particles[a].x, particles[a].y);
-        ctx.lineTo(mouse.x, mouse.y);
-        ctx.stroke();
-      }
-    }
-  }
-}
-
-function animate() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  particles.forEach(p => { p.update(); p.draw(); });
-  connectParticles();
-  animId = requestAnimationFrame(animate);
-}
-animate();
-
-// 减少动画偏好
-if (window.matchMedia('(prefers-reduced-motion: reduce').matches) {
-  cancelAnimationFrame(animId);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-}
+})();
 </script>
 </body>
 </html>
