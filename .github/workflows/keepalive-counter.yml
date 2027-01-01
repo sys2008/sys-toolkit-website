@@ -1,0 +1,30 @@
+name: Keep counter service alive
+
+# 每天访问一次计数服务，避免免费版云项目因 7 天无访问而休眠，保证长期计数可用。
+on:
+  schedule:
+    - cron: '17 1 * * *'   # UTC 01:17（北京时间 09:17）每天一次
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keepalive-counter
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping download-counter and verify response
+        run: |
+          set -euo pipefail
+          resp=$(curl -sS --max-time 25 -w $'\n%{http_code}' https://lknmzzsmylndauftvoth.supabase.co/functions/v1/download-counter)
+          code=$(printf '%s' "$resp" | tail -n1)
+          body=$(printf '%s' "$resp" | sed '$d')
+          echo "HTTP ${code}"
+          echo "${body}"
+          test "${code}" = "200"
+          printf '%s' "$body" | grep -q '"ok":true'

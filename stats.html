@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>使用统计 · sys工具箱</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="sys工具箱使用统计：无账号、无登录，每台新设备首次打开应用时上报一条匿名计数消息。卸载重装不重复计数，长期运行、并发安全。" />
+  <meta name="theme-color" content="#F4F6F1" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #F4F6F1;
+      --paper-2: #EDF0EA;
+      --sheet: #FBFCFA;
+      --ink: #1C2A38;
+      --ink-soft: #5B6B7C;
+      --seal: #A63A2B;
+      --hair: rgba(28, 42, 56, 0.16);
+      --hair-soft: rgba(28, 42, 56, 0.09);
+      --grid-line: rgba(28, 42, 56, 0.055);
+      --serif: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+      --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+      --edge: clamp(20px, 4.5vw, 56px);
+      --sec-pad: clamp(40px, 6vw, 72px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      font-family: var(--sans);
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px);
+      background-size: 32px 32px, 32px 32px;
+      color: var(--ink);
+      line-height: 1.8;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    ::selection { background: var(--ink); color: var(--paper); }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .container { max-width: 1120px; margin: 0 auto; padding-left: var(--edge); padding-right: var(--edge); position: relative; }
+
+    /* ===== Header (与首页一致) ===== */
+    header { position: sticky; top: 0; z-index: 50; background: var(--paper); border-bottom: 1px solid var(--hair); }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 600; font-size: 17px; letter-spacing: 0.02em; }
+    .brand img { width: 28px; height: 28px; border-radius: 4px; border: 1px solid var(--hair); display: block; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 14px; color: var(--ink-soft); }
+    .nav-links a:not(.btn) { padding: 4px 2px; }
+    .nav-links a:not(.btn):hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+    .nav-links a[aria-current="page"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--seal); }
+    .menu-toggle { display: none; width: 38px; height: 38px; border: 1px solid var(--hair); border-radius: 2px; background: transparent; color: var(--ink); font-size: 16px; cursor: pointer; line-height: 1; }
+    @media (max-width: 640px) {
+      .menu-toggle { display: block; }
+      .nav-links { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--paper); border-bottom: 1px solid var(--hair); flex-direction: column; align-items: flex-start; padding: 14px var(--edge); gap: 12px; z-index: 40; }
+      .nav-links.active { display: flex; }
+    }
+
+    /* ===== Buttons ===== */
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 2px; font-size: 15px; font-weight: 500; line-height: 1.4; white-space: nowrap; cursor: pointer; }
+    .btn-solid { background: var(--ink); color: var(--paper); }
+    .btn-solid:hover { background: #162029; }
+    .btn-ghost { border: 1px solid var(--hair); background: transparent; color: var(--ink); }
+    .btn-ghost:hover { border-color: var(--ink-soft); background: var(--paper-2); }
+    .btn-sm { padding: 7px 14px; font-size: 13px; }
+
+    /* ===== Intro ===== */
+    .page-head { padding: clamp(36px, 5.5vw, 64px) 0 22px; }
+    .kicker { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--ink-soft); margin-bottom: 16px; }
+    .kicker::before { content: ''; width: 26px; height: 1px; background: var(--ink-soft); }
+    .page-title { font-family: var(--serif); font-weight: 900; font-size: clamp(32px, 5vw, 52px); line-height: 1.22; letter-spacing: 0.01em; margin-bottom: 16px; }
+    .page-desc { font-size: 15.5px; color: var(--ink-soft); max-width: 62ch; line-height: 1.95; }
+
+    /* ===== Counter sheet ===== */
+    .counter-wrap { padding: 8px 0 var(--sec-pad); }
+    .counter-sheet {
+      position: relative;
+      background: var(--sheet);
+      border: 1px solid var(--hair);
+      border-radius: 2px;
+      padding: clamp(22px, 3.6vw, 44px) clamp(20px, 3.6vw, 44px) clamp(18px, 3vw, 32px);
+      box-shadow: 0 18px 42px rgba(28, 42, 56, 0.06);
+    }
+    .counter-sheet::before { content: ''; position: absolute; top: 7px; left: 7px; width: 26px; height: 26px; border-top: 1px solid var(--ink-soft); border-left: 1px solid var(--ink-soft); pointer-events: none; }
+    .counter-sheet::after { content: ''; position: absolute; bottom: 7px; right: 7px; width: 26px; height: 26px; border-bottom: 1px solid var(--ink-soft); border-right: 1px solid var(--ink-soft); pointer-events: none; }
+
+    .sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .sheet-tag { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; color: var(--ink-soft); }
+    .live-badge { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--seal); border: 1px solid rgba(166, 58, 43, 0.35); background: rgba(166, 58, 43, 0.06); border-radius: 2px; padding: 3px 9px; }
+    .live-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); animation: pulse 2.2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .counter-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 16px; margin: 6px 0 4px; }
+    .counter-num {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(64px, 12vw, 112px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+    .counter-unit { font-size: 15px; color: var(--ink-soft); padding-bottom: 10px; }
+    .counter-caption { font-family: var(--mono); font-size: 12.5px; color: var(--ink-soft); margin-top: 6px; }
+
+    .sheet-foot { margin-top: clamp(18px, 3vw, 28px); padding-top: 14px; border-top: 1px solid var(--hair-soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .sheet-meta { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+    .sheet-actions { display: flex; align-items: center; gap: 12px; }
+    .refresh-btn svg { transition: transform 0.5s ease; }
+    .refresh-btn.spin svg { transform: rotate(360deg); }
+    .error-tip { display: none; margin-top: 14px; border: 1px dashed rgba(166, 58, 43, 0.5); background: rgba(166, 58, 43, 0.05); color: var(--seal); font-size: 12.5px; padding: 9px 12px; font-family: var(--mono); }
+    .error-tip.show { display: block; }
+
+    /* 读数台账 */
+    .ledger { margin-top: clamp(18px, 3vw, 26px); border-top: 1px solid var(--hair); }
+    .ledger-row { display: grid; grid-template-columns: minmax(130px, 190px) 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hair-soft); align-items: baseline; }
+    .ledger-key { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); letter-spacing: 0.04em; }
+    .ledger-val { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+    .ledger-val small { color: var(--ink-soft); font-size: 12px; }
+
+    /* ===== Rules section ===== */
+    .section { padding: var(--sec-pad) 0; border-top: 1px solid var(--hair); }
+    .sec-label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--ink-soft); margin-bottom: 14px; font-family: var(--mono); }
+    .sec-label::before { content: ''; width: 26px; height: 1px; background: var(--ink-soft); }
+    .sec-title { font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 3.6vw, 38px); line-height: 1.35; margin-bottom: 12px; }
+    .sec-desc { font-size: 15px; color: var(--ink-soft); max-width: 62ch; line-height: 1.9; margin-bottom: clamp(22px, 3.4vw, 36px); }
+
+    .rule-list { border-top: 1px solid var(--hair); }
+    .rule-row { display: grid; grid-template-columns: minmax(180px, 280px) 1fr; gap: clamp(14px, 2.5vw, 32px); padding: 16px 0; border-bottom: 1px solid var(--hair-soft); align-items: start; }
+    .rule-name { font-family: var(--serif); font-weight: 700; font-size: 17px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+    .tag { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--ink); border: 1px solid var(--hair); border-radius: 2px; padding: 2px 8px; background: var(--sheet); white-space: nowrap; }
+    .rule-desc { font-size: 14.5px; color: var(--ink-soft); line-height: 1.85; max-width: 72ch; }
+    .rule-desc code { font-family: var(--mono); font-size: 12.5px; color: var(--ink); background: var(--sheet); border: 1px solid var(--hair-soft); border-radius: 2px; padding: 1px 5px; }
+    @media (max-width: 900px) { .rule-row { grid-template-columns: 1fr; gap: 6px; } }
+
+    /* 红笔标注 */
+    .mark { position: relative; color: var(--seal); white-space: nowrap; }
+    .mark::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: -3px; height: 2px; background: var(--seal); transform-origin: left center; }
+
+    /* ===== Footer (与首页一致) ===== */
+    footer { background: var(--paper-2); border-top: 1px solid var(--hair); padding: 26px 0; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--ink-soft); font-family: var(--mono); }
+    .footer-links { display: flex; gap: 14px; }
+    .footer-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+    @media (max-width: 560px) { .ledger-row { grid-template-columns: 1fr; gap: 2px; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <nav class="nav">
+      <a class="brand" href="index.html"><img src="icon.png" alt="sys工具箱图标" /><span>sys工具箱</span></a>
+      <div class="nav-right">
+        <button class="menu-toggle" id="menuToggle" aria-label="菜单" aria-expanded="false">☰</button>
+        <div class="nav-links" id="navLinks">
+          <a href="index.html#features">特性</a>
+          <a href="index.html#platforms">平台</a>
+          <a href="index.html#changelog">更新日志</a>
+          <a href="index.html#oss">开源</a>
+          <a href="stats.html" aria-current="page">统计</a>
+          <a href="index.html#about">关于</a>
+          <a class="btn btn-solid btn-sm" href="index.html#platforms">立即下载</a>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- 页首 -->
+  <section class="page-head">
+    <div class="container">
+      <p class="kicker">使用统计 · 无需登录</p>
+      <h1 class="page-title">每一台设备，<span class="mark">只记一次</span>。</h1>
+      <p class="page-desc">
+        sys工具箱没有账号，也没有登录。每台新设备首次打开应用时，会向计数服务发送一条匿名消息让计数器加一；
+        同一台设备卸载后重新安装，不会重复计数。下面这个数字，就是到目前为止使用过 sys工具箱的设备数。
+      </p>
+    </div>
+  </section>
+
+  <!-- 计数面板 -->
+  <section class="counter-wrap">
+    <div class="container">
+      <div class="counter-sheet" aria-live="polite">
+        <div class="sheet-head">
+          <span class="sheet-tag">COUNTER · NEW-DEVICE TOTAL</span>
+          <span class="live-badge"><i></i>实时统计</span>
+        </div>
+
+        <div class="counter-row">
+          <span class="counter-num" id="count">--</span>
+          <span class="counter-unit">台新设备</span>
+        </div>
+        <p class="counter-caption" id="caption">正在读取计数服务…</p>
+
+        <div class="error-tip" id="errorTip">暂时无法连接计数服务（网络不可用或服务维护中），页面会每 30 秒自动重试，也可以点击「刷新」立即重试。</div>
+
+        <div class="sheet-foot">
+          <div class="sheet-meta" id="updated">最后更新：--</div>
+          <div class="sheet-actions">
+            <span class="sheet-meta">每 30 秒自动刷新</span>
+            <button class="btn btn-ghost btn-sm refresh-btn" id="refresh" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              刷新
+            </button>
+          </div>
+        </div>
+
+        <div class="ledger">
+          <div class="ledger-row">
+            <span class="ledger-key">统计口径</span>
+            <span class="ledger-val">每台新设备首次打开应用计 1 次 <small>· 之后启动不再上报</small></span>
+          </div>
+          <div class="ledger-row">
+            <span class="ledger-key">去重窗口</span>
+            <span class="ledger-val">30 天 <small>· 同设备属性 + 同网络出口重装不重复计数</small></span>
+          </div>
+          <div class="ledger-row">
+            <span class="ledger-key">防刷限流</span>
+            <span class="ledger-val">同一网络出口每日最多计入 500 台 <small>· 超出仅返回当前读数</small></span>
+          </div>
+          <div class="ledger-row">
+            <span class="ledger-key">数据来源</span>
+            <span class="ledger-val">download-counter <small>· 只读 GET 查询，查询不改变计数</small></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 计数原则 -->
+  <section class="section">
+    <div class="container">
+      <p class="sec-label">COUNTING RULES</p>
+      <h2 class="sec-title">计数是怎么工作的</h2>
+      <p class="sec-desc">数字准不准，取决于计数规则是否经得起卸载、断网、并发和恶意刷量的考验。以下是当前的完整规则。</p>
+
+      <div class="rule-list">
+        <div class="rule-row">
+          <div class="rule-name">一设备一次 <span class="tag">首次上报</span></div>
+          <div class="rule-desc">应用首次在设备上打开时，本机生成一个随机匿名标识并发送一条 <code>POST</code> 计数消息；随后立即写入本地「已上报」标记。此后每次启动都直接跳过，不再发送任何网络请求。</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-name">卸载重装不重复 <span class="tag">30 天去重</span></div>
+          <div class="rule-desc">重装后本机随机标识会变，但上报时会附带一个不含个人信息的设备属性指纹（品牌 / 型号 / 系统版本 / 屏幕规格）与网络出口地址一起做不可逆哈希。30 天内同一设备在同一网络下重装，服务端识别为同一台设备，<strong>不再加一</strong>。</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-name">幂等与并发安全 <span class="tag">原子自增</span></div>
+          <div class="rule-desc">服务端用唯一约束对匿名标识去重，并用数据库事务级原子自增更新计数，同时对设备指纹加并发锁。网络重试、同一时刻多次请求都不会多计，也不会漏计。</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-name">防刷限流 <span class="tag">500 / 天</span></div>
+          <div class="rule-desc">计数接口是公开的，为防恶意循环刷量，同一网络出口每天最多计入 500 台新设备；超出后仍正常返回当前读数，但不再加一。正常个人、家庭与小型办公网络远低于该上限。</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-name">不收集个人信息 <span class="tag">最小数据</span></div>
+          <div class="rule-desc">不上报账号、手机号、邮箱、通讯录、位置、应用列表或任何硬件唯一标识。仅保存随机标识与不可逆哈希，用于计数和去重，无法反向识别到人。</div>
+        </div>
+        <div class="rule-row">
+          <div class="rule-name">长期运行 <span class="tag">每日保活</span></div>
+          <div class="rule-desc">计数数据存放在云端数据库，本页面每 30 秒自动轮询读数；仓库中的定时任务每天访问一次计数服务，避免免费版云项目因长时间无访问而休眠，确保计数长期可用。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <div>© 2026 宋阳烁 · sys工具箱 · systoolkit.com</div>
+    <div class="footer-links">
+      <a href="index.html">首页</a>
+      <a href="index.html#platforms">下载</a>
+      <a href="stats.html">使用统计</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var COUNTER_API = 'https://lknmzzsmylndauftvoth.supabase.co/functions/v1/download-counter';
+    var countEl = document.getElementById('count');
+    var captionEl = document.getElementById('caption');
+    var updatedEl = document.getElementById('updated');
+    var errorTip = document.getElementById('errorTip');
+    var refreshBtn = document.getElementById('refresh');
+
+    var shown = null;
+    var animating = false;
+    var failed = false;
+
+    function fmt(n) {
+      return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function paint(n) {
+      shown = n;
+      countEl.textContent = fmt(n);
+    }
+
+    function animateTo(target) {
+      if (shown === null || target <= shown || animating) {
+        paint(target);
+        return;
+      }
+      var start = shown;
+      var delta = target - start;
+      var t0 = performance.now();
+      var dur = 520;
+      animating = true;
+      function step(now) {
+        var p = Math.min(1, (now - t0) / dur);
+        var eased = 1 - Math.pow(1 - p, 3);
+        countEl.textContent = fmt(Math.round(start + delta * eased));
+        if (p < 1) {
+          requestAnimationFrame(step);
+        } else {
+          animating = false;
+          shown = target;
+          countEl.textContent = fmt(target);
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    function stamp() {
+      var d = new Date();
+      function p(v) { return String(v).padStart(2, '0'); }
+      return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+
+    function load(manual) {
+      if (manual) {
+        refreshBtn.classList.add('spin');
+        setTimeout(function () { refreshBtn.classList.remove('spin'); }, 520);
+      }
+      fetch(COUNTER_API, { cache: 'no-store' })
+        .then(function (resp) {
+          if (!resp.ok) { throw new Error('HTTP ' + resp.status); }
+          return resp.json();
+        })
+        .then(function (data) {
+          if (!data || data.ok !== true) { throw new Error('bad payload'); }
+          var n = Number(data.count);
+          if (!isFinite(n) || n < 0) { throw new Error('bad count'); }
+          failed = false;
+          animateTo(n);
+          captionEl.textContent = '「' + fmt(n) + ' 台新设备目前已使用过 sys工具箱」';
+          updatedEl.textContent = '最后更新：' + stamp() + ' · 读数来自计数服务';
+          errorTip.classList.remove('show');
+        })
+        .catch(function () {
+          failed = true;
+          errorTip.classList.add('show');
+          if (shown === null) {
+            captionEl.textContent = '读数获取失败，可稍后重试';
+            updatedEl.textContent = '最后更新：读取失败 · ' + stamp();
+          }
+        });
+    }
+
+    // 导航折叠
+    var menuToggle = document.getElementById('menuToggle');
+    var navLinks = document.getElementById('navLinks');
+    if (menuToggle && navLinks) {
+      menuToggle.addEventListener('click', function () {
+        var open = navLinks.classList.toggle('active');
+        menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      var links = document.querySelectorAll('.nav-links a');
+      for (var i = 0; i < links.length; i++) {
+        links[i].addEventListener('click', function () {
+          navLinks.classList.remove('active');
+          menuToggle.setAttribute('aria-expanded', 'false');
+        });
+      }
+    }
+
+    refreshBtn.addEventListener('click', function () { load(true); });
+    load(false);
+    setInterval(function () {
+      if (!document.hidden) { load(false); }
+    }, 30000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && failed) { load(false); }
+    });
+  })();
+</script>
+</body>
+</html>
